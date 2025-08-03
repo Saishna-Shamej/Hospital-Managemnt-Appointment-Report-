@@ -1,0 +1,709 @@
+{% extends base_template %}
+{% block content %}
+
+<head>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<style>
+    /* General container styles */
+    .container {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid rgb(234, 231, 231);
+        background-color: white;
+        padding: 8px;
+        border-radius: 5px;
+        overflow: hidden;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1), 0 -4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 5px;
+        background-color: white;
+        margin-bottom: 5px;
+    }
+
+    .header h1 {
+        margin: 0;
+        font-size: 1.2em;
+        color: #333;
+        font-weight: bold;
+    }
+
+    .report-button {
+        display: flex;
+        gap: 380px;
+        padding: 5px;
+        justify-content: flex-start;
+        margin-bottom: 3px;
+    }
+
+    .report-button button,
+    .report-button a {
+        background: none;
+        border: none;
+        padding: 7px 12px;
+        font-size: 1em;
+        font-weight: bold;
+        color: #333;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        border-radius: 5px;
+        text-decoration: none;
+    }
+
+    .report-button button:focus,
+    .report-button a:focus {
+        outline: none;
+        background-color: #118f72;
+        color: #fff;
+    }
+    .report-button button:focus i,
+    .report-button a:focus i,
+    .btn:focus i,
+    .btn:active i,
+    .btn:focus-visible i {
+        color: #fff !important;
+    }
+
+    .report-button button i,
+    .report-button a i {
+        font-size: 13px;
+        color: #414040;
+    }
+    .report-buttons .active-btn i {
+        color: #ffffff;
+    }
+    .report-buttons button:active {
+        background-color: #118f72; 
+        color: rgb(249, 246, 246); 
+    }
+
+    .report-buttons .active-btn {
+        background-color: #118f72;
+        color: rgb(249, 246, 246);
+    }
+    .report-buttons button:focus i {
+        color: #ffffff; 
+    }
+
+
+    .report-buttons button i {
+        font-size: 13px;        
+        color: #333;            
+    }
+    #appointmentReportSection {
+        transition: all 0.3s ease;
+        margin-top: 10px;
+    }
+
+    .form-select-tag {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .form-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 250px;
+    }
+
+    .form-item label {
+        width: 140px;
+        font-weight: 500;
+        color: #333;
+        margin: 0;
+        text-align: right;
+    }
+
+    .form-item select,
+    .form-item input {
+        width: 220px;
+        padding: 6px 10px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+    }
+
+    .search-bar input {
+        padding: 6px 12px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+    }
+    #source-search {
+        max-width: 60%;
+    }
+
+    @media (max-width: 767px) {
+        .search-row {
+            display: flex;
+            align-items: center;  
+            justify-content: space-between;  
+            margin-top: 5px;
+        }
+
+        .search-bar {
+            width: 2px;  
+            margin-bottom: 0; 
+        }
+        #source-search {
+            max-width: 55%;
+        }
+    }
+    
+
+    table#appointmentReportTable th {
+        background-color: #0f5f4d !important;
+        color: white;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+
+    .btn-status {
+        white-space: nowrap;
+        padding: 4px 10px;
+        background-color: #186c45;
+        color: white;
+        border-radius: 4px;
+        font-weight: bold;
+        font-size: 12px;
+        border: none;
+    }
+
+    #daterange {
+        transition: opacity 0.3s ease;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    #daterange.show {
+        display: flex !important;
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .custom-pagination {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .custom-pagination button {
+        background-color: #888888;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: bold;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .custom-pagination button i {
+        font-size: 12px;
+        color: white;
+    }
+
+    .custom-pagination button.active {
+        background-color: #666666;
+    }
+</style>
+
+<body>
+<div style="padding: 20px;">
+    <div class="container mt-3">
+        <div class="header">
+            <h1>Appointment</h1>
+        </div>
+
+        <div class="report-button">
+            <a href="javascript:void(0);" id="appointmentReportBtn">
+                <i class="fas fa-file-alt me-2"></i> Appointment Report
+            </a>
+        </div>
+
+        <div class="appointment" id="appointmentReportSection" style="display: none;">
+            <div class="appointment-report row">
+                <div class="col">
+                    <h3>Appointment Report</h3>
+                    <hr style="border-bottom: 1px solid #ddd;" />
+                    <form id="appointmentReportForm" method="post" action="{% url 'appointment_report_ajax' %}">
+                        {% csrf_token %}
+                        <div class="form-select-tag">
+                            <div class="form-item">
+                                <label for="time-duration">Time Duration :</label>
+                                <select name="time_duration" id="time_duration">
+                                    <option selected disabled>Select Time Duration</option>
+                                    <option value="Today">Today</option>
+                                    <option value="This-week">This Week</option>
+                                    <option value="Last-week">Last week</option>
+                                    <option value="This-month">This month</option>
+                                    <option value="Last-3-month">Last 3 months</option>
+                                    <option value="Last-6-month">Last 6 months</option>
+                                    <option value="Last-12-month">Last 12 months</option>
+                                    <option value="This-year">This year</option>
+                                    <option value="Last-year">Last year</option>
+                                    <option value="period">Period</option>
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label for="doctor">Doctor :</label>
+                                <select id="doctor-select" name="doctor" class="form-select">
+                                    <option value="" selected disabled>Select</option>
+                                    {% for staff in staffs %}
+                                    <option value="{{ staff.id }}">{{ staff.first_name }} {{ staff.last_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label for="shift">Shift :</label>
+                                <select id="shift-select" name="shift" class="form-select">
+                                    <option value="" selected disabled>Select</option>
+                                    {% for shift in shifts %}
+                                    <option value="{{ shift.id }}">{{ shift.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label for="appointment-priority">Priority :</label>
+                                <select id="priority-select" name="priority" class="form-select">
+                                    <option value="" selected disabled>Select</option>
+                                    {% for priority in priorities %}
+                                    <option value="{{ priority.name }}">{{ priority.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label for="live-consultation">Source :</label>
+                                <select id="live-consultation" name="live_consultation" class="form-select">
+                                    <option value="" selected disabled>Select</option>
+                                    <option value="Yes">Online</option>
+                                    <option value="No">Offline</option>
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label for="status">Status :</label>
+                                <select id="status-select" name="status" class="form-select">
+                                    <option value="" selected disabled>Select</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="canceled">Canceled</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="daterange" class="form-select-tag mt-2" style="display: none;">
+                            <div class="form-item">
+                                <label for="start-date">Date from :</label>
+                                <input type="date" id="start-date" name="start-date" class="form-control">
+                            </div>
+                            <div class="form-item">
+                                <label for="end-date">Date to :</label>
+                                <input type="date" id="end-date" name="end-date" class="form-control">
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end mt-3 mb-2">
+                            <button class="btn btn-success" type="submit" style="background-color: #035122;">
+                                <i class="fas fa-search me-2"></i> Search
+                            </button>
+                        </div>  
+                    </form>
+                </div>
+            </div>
+
+            <!-- Search and Export Controls -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center bg-light p-2 rounded mb-3" style="border: 1px solid #ddd;">
+                <!-- Search box -->
+                <div class="flex-grow-1 w-20 w-md-auto mb-2 mb-md-0">
+                    <input type="text" id="source-search" placeholder="Search..." class="form-control form-control-sm shadow-sm w-100">
+                </div>
+
+
+            <!-- Export & Pagination Controls -->
+                <div class="d-flex align-items-center gap-2">
+                    <select id="rowsPerPage" class="form-select form-select-sm">
+                        <option value="10">10</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                        <option value="all">All</option>
+                    </select>
+                    <button id="download-print" class="btn btn-outline-secondary btn-sm" title="Print">
+                        <i class="fa fa-print"></i>
+                    </button>
+                    <button id="download-pdf" class="btn btn-outline-secondary btn-sm" title="Export as PDF">
+                        <i class="fa fa-file-pdf"></i>
+                    </button>
+                    <button id="download-excel" class="btn btn-outline-secondary btn-sm" title="Export as Excel">
+                        <i class="fa fa-file-excel"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Appointment Table -->
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover" id="appointmentReportTable">
+                    <thead>
+                        <tr>
+                            <th>Patient Name <i class="fa fa-caret-down sort-icon" style="color: white; font-size: 18px;" onclick="sortappointment(0, this)"></i></th>
+                            <th>Appointment Date <i class="fa fa-caret-down sort-icon" style="color: white; font-size: 18px;" onclick="sortappointment(1, this)"></i></th>
+                            <th>Phone <i class="fa fa-caret-down sort-icon" style="color: white; font-size: 18px;" onclick="sortappointment(2, this)"></i></th>
+                            <th>Gender <i class="fa fa-caret-down sort-icon" style="color: white; font-size: 18px;" onclick="sortappointment(3, this)"></i></th>
+                            <th>Doctor <i class="fa fa-caret-down sort-icon" style="color: white; font-size: 18px;" onclick="sortappointment(4, this)"></i></th>
+                            <th>Source <i class="fa fa-caret-down sort-icon" style="color: white; font-size: 18px;" onclick="sortappointment(5, this)"></i></th>
+                            <th>Alternate Address <i class="fa fa-caret-down sort-icon" style="color: white; font-size: 18px;" onclick="sortappointment(6, this)"></i></th>
+                            <th>Discount(%) <i class="fa fa-caret-down sort-icon" style="color: white; font-size: 18px;" onclick="sortappointment(7, this)"></i></th>
+                            <th>Fees($) <i class="fa fa-caret-down sort-icon" style="color: white; font-size: 18px;" onclick="sortappointment(8, this)"></i></th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="appointmentReportTableBody">
+                       <tr>
+                            <td colspan="10" class="text-center text-muted">Please apply filters and click Search to view appointment records.</td>
+                        </tr>
+
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="8" class="text-end fw-bold">Total Fees:</td>
+                            <td id="totalFees" class="fw-bold">0.00</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 5px; padding-right: 30px; width: 100%;">
+                <div style="margin-right: 10px;padding-left: 20px; line-height: 35px;" id="appointmentPageCount">Page 1 of 1</div>
+                    <div class="pagination" style="border: none; gap: 2px; display: flex; align-items: center;">
+                        <button style="background-color: white; border: none; color: rgb(142, 140, 140); font-size: 18px;" id="appointmentprev" onclick="appointmentchangePage('prev')">
+                            <i class="bi bi-caret-left-fill"></i>
+                        </button>
+                        <button class="current-page" id="appointmentcurrentPage" style="background-color: rgb(142, 140, 140); color: white; border: none; border-radius: 3px; padding-left: 10px; padding-right: 10px; height: 35px;">1</button>
+                        <button style="background-color: white; border: none; color: rgb(142, 140, 140); font-size: 18px;" id="appoinmentnext" onclick="appointmentchangePage('next')">
+                            <i class="bi bi-caret-right-fill"></i>
+                        </button>
+                    </div>
+                </div>      
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let appointmentCurrentPage = 1;
+    let appointmentRowsPerPage = 10;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const section = document.getElementById("appointmentReportSection");
+
+        document.getElementById("appointmentReportBtn").addEventListener("click", () => {
+            section.style.display = section.style.display === "block" ? "none" : "block";
+        });
+
+        document.getElementById('time_duration').addEventListener('change', function () {
+            const dateRange = document.getElementById('daterange');
+            this.value === 'period' ? dateRange.classList.add('show') : dateRange.classList.remove('show');
+        });
+
+        document.getElementById("appointmentReportForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            if (formData.get("time_duration") === "period") {
+                if (!document.getElementById("start-date").value || !document.getElementById("end-date").value) {
+                    alert("Please select both start and end dates.");
+                    return;
+                }
+            }
+
+            fetch("{% url 'appointment_report_ajax' %}", {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": formData.get("csrfmiddlewaretoken"),
+                    "X-Requested-With": "XMLHttpRequest"
+                },
+                body: formData
+            })
+
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById("appointmentReportTableBody").innerHTML = data.html;
+                    updateAppointmentPagination();
+                } else {
+                    alert(data.error || "Failed to load report.");
+                }
+            })
+            .catch(err => {
+                console.error("Fetch error:", err);
+                alert("An unexpected error occurred.");
+            });
+        });
+
+        document.getElementById("rowsPerPage").addEventListener("change", function () {
+            const val = this.value;
+            appointmentRowsPerPage = val === "all" ? 0 : parseInt(val);
+            appointmentCurrentPage = 1;
+            updateAppointmentPagination();
+        });
+
+        document.getElementById("download-print").addEventListener("click", () => {
+            const tableHtml = document.getElementById('appointmentReportTable').outerHTML;
+
+            const styles = `
+                <style>
+                    body {
+                        font-family: Arial, sans-serif;
+                        padding: 20px;
+                    }
+                    table {
+                        width: 100%;
+                        border-collapse: collapse;
+                    }
+                    th, td {
+                        padding: 8px;
+                        text-align: left;
+                        border: 1px solid #ccc;
+                    }
+                    th {
+                        background-color: #0f5f4d;
+                        color: white;
+                    }
+                    .btn-status {
+                        padding: 4px 10px;
+                        background-color: #186c45;
+                        color: white;
+                        border-radius: 4px;
+                        font-weight: bold;
+                        font-size: 12px;
+                        border: none;
+                    }
+                </style>
+            `;
+
+            const win = window.open('', '_blank');
+            win.document.write(`
+                <html>
+                    <head>
+                        <title>Appointment Report</title>
+                        ${styles}
+                    </head>
+                    <body>
+                        <h3>Appointment Report</h3>
+                        ${tableHtml}
+                    </body>
+                </html>
+            `);
+            win.document.close();
+            win.focus();
+            win.print();
+        });
+
+
+        document.getElementById("download-pdf").addEventListener("click", () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("Appointment Report", 14, 16);
+            doc.autoTable({ html: "#appointmentReportTable", startY: 20 });
+            doc.save("appointment_report.pdf");
+        });
+
+        document.getElementById("download-excel").addEventListener("click", () => {
+            const ws = XLSX.utils.table_to_sheet(document.getElementById("appointmentReportTable"));
+            // Auto-adjust column widths based on content
+            const colWidths = [];
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+                let maxWidth = 10; // default min width
+                for (let R = range.s.r; R <= range.e.r; ++R) {
+                    const cellAddress = XLSX.utils.encode_cell({ r: R, c: C });
+                    const cell = ws[cellAddress];
+                    if (cell && cell.v != null) {
+                        const valueLength = cell.v.toString().length;
+                        if (valueLength > maxWidth) {
+                            maxWidth = valueLength;
+                        }
+                    }
+                }
+                colWidths.push({ wch: maxWidth + 2 }); // Add padding
+            }
+            ws['!cols'] = colWidths;
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Appointments");
+            XLSX.writeFile(wb, "appointment_report.xlsx");
+
+        });
+
+        document.getElementById("source-search").addEventListener("keyup", filterTable);
+        updateAppointmentPagination();
+        });
+
+        function getVisibleRows() {
+            return Array.from(document.querySelectorAll("#appointmentReportTable tbody tr")).filter(row => row.style.display !== "none");
+        }
+
+    function updateAppointmentPagination() {
+        const rows = getVisibleRows();
+        const pagination = document.querySelector(".pagination");
+        let totalPages;
+
+        if (appointmentRowsPerPage === 0) {
+            // "All" selected
+            rows.forEach(row => row.style.display = "");
+            totalPages = 1;
+            pagination.style.display = "none";
+        } else {
+            totalPages = Math.ceil(rows.length / appointmentRowsPerPage);
+            appointmentCurrentPage = Math.max(1, Math.min(appointmentCurrentPage, totalPages));
+
+            rows.forEach((row, index) => {
+                row.style.display = (index >= (appointmentCurrentPage - 1) * appointmentRowsPerPage && index < appointmentCurrentPage * appointmentRowsPerPage) ? "" : "none";
+            });
+
+            pagination.style.display = "flex";
+        }
+
+        document.getElementById("appointmentPageCount").innerText = `Page ${appointmentCurrentPage} of ${totalPages || 1}`;
+        document.getElementById("appointmentcurrentPage").innerText = appointmentCurrentPage;
+        updateTotalFees();
+    }
+
+    function appointmentchangePage(direction) {
+        const totalPages = Math.ceil(getVisibleRows().length / appointmentRowsPerPage);
+        if (direction === "prev" && appointmentCurrentPage > 1) appointmentCurrentPage--;
+        if (direction === "next" && appointmentCurrentPage < totalPages) appointmentCurrentPage++;
+        updateAppointmentPagination();
+    }
+
+    function filterTable() {
+        const filter = document.getElementById("source-search").value.toLowerCase();
+        const rows = document.querySelectorAll("#appointmentReportTable tbody tr");
+
+        rows.forEach(row => {
+            const match = Array.from(row.cells).some(cell => cell.textContent.toLowerCase().includes(filter));
+            row.style.display = match ? "" : "none";
+        });
+
+        appointmentCurrentPage = 1;
+        updateAppointmentPagination();
+    }
+
+    function updateTotalFees() {
+        let total = 0;
+        const rows = getVisibleRows();
+
+        let paginatedRows;
+        if (appointmentRowsPerPage === 0) {
+            paginatedRows = rows; // all visible
+        } else {
+            const start = (appointmentCurrentPage - 1) * appointmentRowsPerPage;
+            const end = appointmentCurrentPage * appointmentRowsPerPage;
+            paginatedRows = rows.slice(start, end);
+        }
+
+        if (paginatedRows.length === 0) {
+            document.getElementById("totalFees").innerText = "0.00";
+            return;
+        }
+
+        paginatedRows.forEach(row => {
+            const feesCell = row.cells[8];
+            if (feesCell) {
+                const text = feesCell.textContent.trim().replace(/[^\d.-]/g, '');
+                const fee = parseFloat(text) || 0;
+                total += fee;
+            }
+        });
+
+        document.getElementById("totalFees").innerText = total.toFixed(2);
+    }
+</script>
+
+<script>
+let appointmentSortDirection = {};
+
+function sortappointment(colIndex, icon) {
+    const table = icon.closest("table");
+    const tbody = table.querySelector("tbody");
+    let rows = Array.from(tbody.querySelectorAll("tr"));
+
+    // Remove placeholder row
+    rows = rows.filter(row => row.cells.length === 10);
+
+    // Toggle direction
+    appointmentSortDirection[colIndex] = !appointmentSortDirection[colIndex];
+    const ascending = appointmentSortDirection[colIndex];
+
+    // Reset all icons
+    const allIcons = table.querySelectorAll("th i.sort-icon");
+    allIcons.forEach(i => {
+        i.classList.remove("fa-caret-up", "fa-caret-down");
+        i.classList.add("fa-caret-down");
+    });
+
+    // Set current icon
+    icon.classList.remove("fa-caret-down", "fa-caret-up");
+    icon.classList.add(ascending ? "fa-caret-up" : "fa-caret-down");
+
+    // Sort logic
+    const sortedRows = rows.sort((a, b) => {
+        let valA = a.cells[colIndex]?.innerText.trim();
+        let valB = b.cells[colIndex]?.innerText.trim();
+
+        // Parse date format "YYYY-MM-DD HH:MM"
+        const dateA = parseDateString(valA);
+        const dateB = parseDateString(valB);
+
+        const numA = parseFloat(valA);
+        const numB = parseFloat(valB);
+
+        if (!isNaN(dateA.getTime()) && !isNaN(dateB.getTime())) {
+            return ascending ? dateA - dateB : dateB - dateA;
+        } else if (!isNaN(numA) && !isNaN(numB)) {
+            return ascending ? numA - numB : numB - numA;
+        } else {
+            return ascending ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+    });
+
+    // Replace rows
+    tbody.innerHTML = '';
+    sortedRows.forEach(row => tbody.appendChild(row));
+
+    updateAppointmentPagination();
+    updateTotalFees();
+}
+
+function parseDateString(dateStr) {
+    // Expects "YYYY-MM-DD HH:MM"
+    const [datePart, timePart] = dateStr.trim().split(" ");
+    if (!datePart || !timePart) return new Date("Invalid");
+
+    const [year, month, day] = datePart.split("-").map(Number);
+    const [hour, minute] = timePart.split(":").map(Number);
+    return new Date(year, month - 1, day, hour, minute);
+}
+</script>
+
+
+
+</body>
+
+
+{% endblock %}

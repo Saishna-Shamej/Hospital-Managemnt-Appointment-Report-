@@ -1,0 +1,26 @@
+{% if appointments %}
+    {% for a in appointments %}
+        <tr>
+            <td>{{ a.patient_details.name }}</td>
+            <td>{{ a.appointment_date|date:"Y-m-d H:i" }}</td>
+            <td>{{ a.patient_details.phone_number }}</td>
+            <td>{{ a.patient_details.gender }}</td>
+            <td>{{ a.doctor.first_name }} {{ a.doctor.last_name }}</td>
+            <td>
+                {% if a.live_consultation == "Yes" %}
+                    Online
+                {% else %}
+                    Offline
+                {% endif %}
+            </td>
+            <td>{{ a.alternate_address }}</td>
+            <td>{{ a.discount }}</td>
+            <td>{{ a.doctor_fees }}</td>
+            <td><button class="btn-status">{{ a.status }}</button></td>
+        </tr>
+    {% endfor %}
+{% else %}
+    <tr>
+        <td colspan="10" class="text-center text-danger">No appointments found for the selected filters.</td>
+    </tr>
+{% endif %}
